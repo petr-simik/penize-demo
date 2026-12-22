@@ -5,7 +5,8 @@
    podle dnešního data, takže ukázka vypadá aktuálně, ať ji někdo
    otevře kdykoliv. Doklady se kreslí za běhu jako SVG.
    ============================================================ */
-import { spocitej, mesiceCinnosti } from './dane.js?v=muzv5o4t';
+import { spocitej, mesiceCinnosti } from './dane.js?v=mxz6x96o';
+import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=mxz6x96o';
 
 const MESICE = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen',
   'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
@@ -24,7 +25,7 @@ function addMonths(iso, n) {
   t.setUTCDate(Math.min(d, last));
   return t.toISOString().slice(0, 10);
 }
-// Den v měsíci uvnitř období 15.–15. (dny pod 15 padnou do dalšího měsíce).
+// Den v měsíci uvnitř období 15.-15. (dny pod 15 padnou do dalšího měsíce).
 function dayIn(p, day) {
   const [y, m] = p.from.split('-').map(Number);
   const base = day >= Number(p.from.slice(8, 10)) ? ymd(y, m, 1) : addMonths(ymd(y, m, 1), 1);
@@ -33,12 +34,94 @@ function dayIn(p, day) {
   return ymd(by, bm, Math.min(day, last));
 }
 
+/* ---------- záložka Trh ----------
+   Firmy, ceny i výkazy jsou vymyšlené. Výtah skládá stejný výpočet jako
+   v aplikaci, jen místo stažených čísel dostane tyhle. Nic se nestahuje. */
+function ukazkaTrhu(today) {
+  const at = new Date().toISOString();
+  const zdroj = { nazev: 'smyšlená data pro ukázku', url: null, at };
+  // Cena jako plynulá křivka s vlnami, propad uprostřed historie.
+  const cenovka = (konec, rust, vlna, f, propad = 0) => (dnu) => {
+    const r = -dnu / 365;
+    const dolu = propad * Math.exp(-(((dnu - 1500) / 260) ** 2));
+    return Math.round(konec * (1 + rust) ** r * (1 + vlna * (Math.sin(dnu / 47 + f) - Math.sin(f)) + vlna * 0.35 * (Math.sin(dnu / 11 + f) - Math.sin(f))) * (1 - dolu) * 100) / 100;
+  };
+  const vikend = (d) => [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay());
+  const rada = (cena, dnu, krok) => {
+    const l = [];
+    for (let k = dnu; k >= 0; k -= krok) { const d = addDays(today, -k); if (krok > 1 || k === 0 || !vikend(d)) l.push([d, cena(k)]); }
+    return l;
+  };
+
+  const PREHLED = [
+    ['EUNL.DE', 118.4, 0.09, 0.03, 0.4], ['^GSPC', 6480, 0.1, 0.035, 1.1], ['^IXIC', 21350, 0.12, 0.05, 1.4], ['^STOXX', 588.2, 0.06, 0.03, 2.2],
+    ['IS3N.DE', 39.7, 0.07, 0.05, 2.9], ['GC=F', 3240, 0.08, 0.04, 3.6], ['^VIX', 17.8, 0, 0.16, 4.1], ['^TNX', 4.32, 0.01, 0.04, 4.9], ['EURCZK=X', 24.8, -0.005, 0.006, 5.3], ['CZK=X', 21.9, -0.01, 0.02, 0.9],
+  ];
+  const trh = Object.fromEntries(PREHLED.map(([s, ...c]) => {
+    const l = rada(cenovka(...c), 400, 1);
+    return [s, { cena: l[l.length - 1][1], kdy: at, zmeny: zmeny({ rada: l }), rok: rozpetiRoku(l), krivka: krivkaRoku(l) }];
+  }));
+
+  // Účetní roky končí v prosinci, poslední hotový je loňský. Čtvrtletí končí v září.
+  const Y = Number(today.slice(0, 4)) - (today.slice(5) >= '11-01' ? 0 : 1);
+  const roky = [4, 3, 2, 1].map((k) => `${Y - k}-12-31`);
+  const ctvrti = [`${Y - 1}-09-30`, `${Y - 1}-12-31`, `${Y}-03-31`, `${Y}-06-30`, `${Y}-09-30`];
+  const r = (l, k = 1e6) => l.map((x, i) => [roky[i], x * k]);
+  const firma = ({ symbol, nazev, mena, burza, obor, cena, dividenda, kurz, trzby, zisk, provozni, volne, dluh, hotovost, jmeni, vyplaceno, akcie, ttm }) => {
+    const denni = rada(cena, 800, 1), q = ctvrti[4];
+    const tehdy = denni.filter((x) => x[0] <= q).pop()[1];
+    const kusy = akcie[3] * 1e6;
+    return slozVytah({
+      denni: {
+        symbol, nazev, mena, burza, rada: denni, cena: cena(0), kdy: at, rozstepeni: [],
+        dividendy: dividenda ? [[addDays(today, -510), dividenda[0]], [addDays(today, -145), dividenda[1]]] : [],
+      },
+      tydenni: { rada: rada(cena, 3640, 7), krok: '1wk', rozstepeni: [] },
+      vykaz: {
+        mena,
+        roky: { trzby: r(trzby), zisk: r(zisk), ziskAkcionaru: [], provozni: r(provozni), provozPenize: [], investice: [], volne: r(volne), dluh: r(dluh), hotovost: r(hotovost), jmeni: r(jmeni), dividendy: r(vyplaceno.map((x) => -x)), akcie: r(akcie) },
+        ttm: { trzby: [q, ttm[0] * 1e6], zisk: [q, ttm[1] * 1e6], volne: [q, ttm[2] * 1e6] },
+        ctvrt: { zisk: ctvrti.map((d) => [d, ttm[1] * 1e6 / 4]), ziskAkcionaru: [], dluh: [[q, dluh[3] * 1e6]], hotovost: [[q, hotovost[3] * 1e6]], akcie: [[q, kusy]], pe: [[q, tehdy * kusy / (ttm[1] * 1e6)]] },
+      },
+      obor: { nazev: obor, sektor: 'Industrials' },
+      secDuvod: 'Firma je vymyšlená, žádný úřad o ní neví.',
+      kurz: kurz ? { cena: 21.9, kdy: at, rada: rada(cenovka(21.9, -0.01, 0.02, 0.9), 400, 1) } : null,
+      zdroje: { cena: zdroj, vykaz: zdroj, historie: zdroj, ...(kurz ? { kurz: zdroj } : {}) },
+    });
+  };
+  const laguna = firma({
+    symbol: 'LAGUNA', nazev: 'Modrá laguna, a. s.', mena: 'CZK', burza: 'Smyšlená burza', obor: 'Lázně a bazény', cena: cenovka(412, 0.05, 0.05, 1.2, 0.38), dividenda: [14, 16],
+    trzby: [8200, 8900, 9400, 10100], zisk: [910, 980, 870, 1040], provozni: [1350, 1420, 1310, 1500], volne: [620, 540, -180, 710],
+    dluh: [3900, 4100, 4800, 4600], hotovost: [900, 850, 600, 780], jmeni: [6100, 6500, 6800, 7300], vyplaceno: [480, 520, 560, 640], akcie: [40, 40, 40, 40], ttm: [10400, 1080, 690],
+  });
+  const sova = firma({
+    symbol: 'SOVA', nazev: 'Noční sova Software', mena: 'USD', burza: 'Smyšlená burza', obor: 'Software', cena: cenovka(86.5, 0.16, 0.07, 3.1, 0.52), kurz: true,
+    trzby: [1450, 1820, 2300, 2790], zisk: [-60, 45, 190, 310], provozni: [-40, 80, 250, 400], volne: [30, 120, 260, 390],
+    dluh: [300, 300, 250, 200], hotovost: [420, 500, 690, 980], jmeni: [900, 1010, 1290, 1700], vyplaceno: [0, 0, 0, 0], akcie: [118, 122, 127, 131], ttm: [3010, 352, 420],
+  });
+  const vys = (stavy) => ['zisk', 'rust', 'marze', 'volne', 'dluh', 'cena', 'akcie'].map((k, i) => [k, { a: 'ano', n: 'ne', x: 'nevim' }[stavy[i]]]);
+  const podle = (v) => ({ symbol: v.symbol, nazev: v.nazev, obor: v.obor.nazev, chyba: null, vys: vyhodnot(v, []).map((x) => [x.id, x.stav]) });
+  const jen = (symbol, nazev, obor, stavy) => ({ symbol, nazev, obor, chyba: null, vys: vys(stavy) });
+  return {
+    sledovane: [{ id: 'LAGUNA', nazev: laguna.nazev }, { id: 'SOVA', nazev: sova.nazev }],
+    pravidla: [],
+    vytahy: [
+      { id: 'trh', data: [{ v: 1, trh, repo: { h: 3.5, od: addMonths(today, -7), predtim: 3.75, predRokem: 4, budouci: null }, zdroje: { trh: zdroj, repo: zdroj } }] },
+      { id: 'f:LAGUNA', data: [laguna] }, { id: 'f:SOVA', data: [sova] },
+      { id: 'kandidati', data: [{
+        v: 1, at, zdroj, seznam: 'undervalued_large_caps', meze: '[]',
+        firmy: [podle(laguna), podle(sova), jen('KOPEC', 'Pekárny Kopec', 'Potraviny', 'aaaaaaa'), jen('ZUBR', 'Strojírny Zubr', 'Strojírenství', 'aannana'), jen('VLNA', 'Přístavy Vlna', 'Doprava', 'aaaxaxa')],
+      }] },
+    ],
+  };
+}
+
 export function createData(today) {
   let n = 0;
   const id = () => `d${(++n).toString(36)}`;
   const Y = Number(today.slice(0, 4));
 
-  /* ---------- osobní rozpočet: čtyři období 15.–15. ---------- */
+  /* ---------- osobní rozpočet: čtyři období 15.-15. ---------- */
   const curFrom = Number(today.slice(8, 10)) >= 15 ? ymd(Y, Number(today.slice(5, 7)), 15) : addMonths(ymd(Y, Number(today.slice(5, 7)), 15), -1);
   const periods = [];
   for (let k = 3; k >= 0; k--) {
@@ -76,6 +159,9 @@ export function createData(today) {
     ['Spoření a investice', 'c-piggy', 'sporeni', [
       ['Rezerva na horší časy', 'sporici', 3000, { auto: 16 }],
       ['ETF', 'akcie', 2500, { auto: 16 }],
+    ]],
+    ['Splátky', 'c-wallet', 'nutne', [
+      ['Splátka foťáku', 'bezny', 1900, { auto: 12 }],
     ]],
     ['Osobní', 'c-user', 'volitelne', [
       ['Telefon', 'bezny', 399, { auto: 8 }],
@@ -197,7 +283,7 @@ export function createData(today) {
     }
   }
 
-  // Loňský rok – od dubna
+  // Loňský rok - od dubna
   const L = Y - 1;
   addIncome(ymd(L, 5, 14), 3000, 'Rodina Králových', 'Rodinné focení na zahradě', 'foceni');
   addIncome(ymd(L, 6, 22), 12000, 'Veronika a Adam', 'Svatba, menší balíček', 'svatba');
@@ -234,7 +320,7 @@ export function createData(today) {
     [12, 6, 7200, 'Vánoční minifocení', 'Osm rodin za víkend', 'foceni'],
   ];
   for (const [m, d, amount, client, label, cat] of T) addIncome(ymd(Y, m, d), amount, client, label, cat);
-  // Poslední dvě letošní platby ještě nemají odloženo – ať je vidět, kolik odložit.
+  // Poslední dvě letošní platby ještě nemají odloženo - ať je vidět, kolik odložit.
   const thisYear = income.filter((e) => e.date.startsWith(`${Y}-`));
   thisYear.slice(-2).forEach((e) => { e._reserve = false; });
   // Vystavená faktura, která ještě nepřišla.
@@ -291,6 +377,56 @@ export function createData(today) {
 
   const checklist = Object.fromEntries(['ico', 'cssz', 'zp', 'ds', 'ucet', 'zamestnavatel', 'web'].map((k) => [k, addDays(start, 10)]));
 
+  /* ---------- investice, účty, dluh a cíle ----------
+     Ceny jsou vymyšlená křivka, názvy schválně obecné. */
+  const MES = 30;
+  const cenaZa = (zaklad, k, rust, f) => Math.round(zaklad * (1 + rust) ** k * (1 + 0.035 * Math.sin(k * 0.9 + f) + 0.02 * Math.sin(k * 2.3 + f)) * 100) / 100;
+  const tituly = [
+    { id: 't-svet', zdroj: 'rucne', rezim: 'kusy', druh: 'etf', nazev: 'ETF Celý svět', symbol: 'SVET', mena: 'CZK', ter: 0.19, cilPodil: 80 },
+    { id: 't-rozvoj', zdroj: 'rucne', rezim: 'kusy', druh: 'etf', nazev: 'ETF Rozvíjející se trhy', symbol: 'ROZVOJ', mena: 'CZK', ter: 0.18, cilPodil: 10 },
+    { id: 't-fond', zdroj: 'rucne', rezim: 'hodnota', druh: 'fond', nazev: 'Fond na technologie', hodnota: 21400, vlozeno: 19000, hodnotaAt: addDays(today, -9), mesicne: 500, od: addMonths(today, -38), do: addMonths(today, 34), ter: 1.5, cilPodil: 10 },
+  ];
+  const pohyby = [];
+  const hist = { SVET: [], ROZVOJ: [] };
+  for (let k = 0; k <= MES; k++) {
+    const datum = addMonths(today, k - MES);
+    for (const [t, s, zaklad, rust, f, castka] of [['t-svet', 'SVET', 2850, 0.008, 0, 2000], ['t-rozvoj', 'ROZVOJ', 720, 0.004, 1.7, 300]]) {
+      const cena = cenaZa(zaklad, k, rust, f);
+      hist[s].push([datum.slice(0, 7), cena]);
+      if (k < MES) pohyby.push({ id: id(), titul: t, type: 'buy', date: datum, czk: castka, qty: Math.round(castka / cena * 1e4) / 1e4 });
+      else Object.assign(tituly.find((x) => x.id === t), { cena, cenaMena: 'CZK', cenaAt: today });
+    }
+    if (k % 6 === 5) pohyby.push({ id: id(), titul: 't-svet', type: 'dividend', date: addDays(datum, 3), czk: 60 + k * 9, qty: 0 });
+  }
+  const kusu = (t, do_) => pohyby.filter((p) => p.titul === t && p.type === 'buy' && p.date <= do_).reduce((s, p) => s + p.qty, 0);
+  const historie = [];
+  for (let k = 12; k >= 1; k--) {
+    const den = addMonths(today, -k);
+    const cena = (s) => hist[s].filter((q) => q[0] <= den.slice(0, 7)).pop()[1];
+    const inv = Math.round(kusu('t-svet', den) * cena('SVET') + kusu('t-rozvoj', den) * cena('ROZVOJ') + 21400 - k * 540);
+    const hot = 92000 - k * 3600 + (k % 3) * 1400;
+    const dl = 24000 + k * 1780;
+    historie.push({ id: den, invest: inv, vlozeno: 2300 * (MES - k) + 19000 - k * 500, hotovost: hot, dluhy: dl, majetek: inv + hot - dl });
+  }
+  const invest = {
+    settings: { narozeni: Y - 29, duchod: 55 },
+    tituly, pohyby, hist, historie, kurzy: {},
+    ucty: [
+      { id: 'u-bezny', nazev: 'Běžný účet', druh: 'bezny', zustatek: 16800, at: addDays(today, -4) },
+      { id: 'u-sporici', nazev: 'Spořicí účet', druh: 'sporici', zustatek: 74500, at: addDays(today, -4) },
+      { id: 'u-invest', nazev: 'Investice, volné peníze', druh: 'bezny', zustatek: 640, at: addDays(today, -4) },
+    ],
+    dluhy: [{ id: 'd-fotak', nazev: 'Splátka foťáku', zbyva: 24000, at: addDays(today, -4), splatka: 1900, sazba: 6.9 }],
+    cile: [
+      { id: 'c-rezerva', typ: 'rezerva', nazev: 'Železná rezerva', mesicu: 3, ucet: 'u-sporici', mam: null },
+      { id: 'c-atelier', typ: 'castka', nazev: 'Vybavení ateliéru', cil: 60000, ucet: 'u-sporici', mam: null },
+      { id: 'c-foceni', typ: 'foceni', nazev: 'Focení jako hlavní příjem' },
+      { id: 'c-nezavislost', typ: 'nezavislost', nazev: 'Brzký důchod' },
+    ],
+    zalozeno: today,
+    ...ukazkaTrhu(today),
+  };
+
   return {
     version: 1,
     settings: { showActual: true },
@@ -303,6 +439,7 @@ export function createData(today) {
     ],
     periods,
     shared,
+    invest,
     business: {
       settings: {
         start, end: null, rezim: 'auto', pausal: 60, reserveAccount: 'dane', bizBlocks: null,

@@ -2,9 +2,9 @@
 
 **Vyzkoušej: https://petr-simik.github.io/penize-demo/**
 
-Aplikace, ve které vedu vlastní peníze: měsíční rozpočet, platby,
-společné nákupy se spolubydlícími a od podzimu 2026 i živnost na focení
-včetně daní. Tahle verze běží se smyšlenými daty, takže se v ní dá
+Aplikace, ve které vedu vlastní peníze: celkový majetek a jeho výhled,
+měsíční rozpočet, investice, společné nákupy se spolubydlícími a od podzimu
+2026 i živnost na focení včetně daní. Tahle verze běží se smyšlenými daty, takže se v ní dá
 všechno proklikat a měnit. Nic se nikam neodesílá.
 
 Funguje v prohlížeči na počítači i v telefonu (na iPhonu jde přidat
@@ -12,13 +12,27 @@ na plochu přes Sdílet → Přidat na plochu).
 
 ## Co v ní najdeš
 
+**Přehled.** Účty a investice minus dluhy, výhled na rok, deset let i do
+zvoleného věku a seznam věcí, které je teď potřeba udělat.
+
+**Investice.** Portfolio s výnosem za rok a poplatky, předpověď s dobrým
+i špatným vývojem (simulace 600 možných průběhů), cíle, do kterých peníze tečou
+postupně, a daně z prodejů a dividend. Skutečná verze si nákupy a ceny
+stahuje sama.
+
+**Trh** (záložka v Investicích). Přehled trhu, sledované firmy a list s čísly
+z výkazů: co mluví pro, co proti a co se zjistit nedá. Firmy se třídí podle
+pravidel, která jdou měnit. Žádné skóre ani rada, co koupit. V ukázce jsou firmy
+i všechna čísla včetně indexů smyšlená, skutečná verze bere data z Yahoo Finance,
+amerického úřadu SEC a České národní banky.
+
 **Měsíc.** Rozpočet od 15. do 15. podle výplaty. Každý výdaj má účet,
 kam peníze odejdou, a z toho se spočítá, kolik na začátku měsíce poslat
 na běžný, spořicí a investiční účet. Platby se odškrtávají, inkasa se
 zaškrtnou sama v den splatnosti, jídlo a benzín se platí z „balíčku“
 po částech.
 
-**Období.** Přehled všech měsíců a rozdělení výdajů podle účtů.
+**Všechna období.** Přehled všech měsíců a rozdělení výdajů podle účtů.
 
 **Společné.** Nákupy se spolubydlícími: kdo komu kolik dluží a vyrovnání
 penězi nebo odečtem z nájmu.
@@ -46,8 +60,10 @@ penězi nebo odečtem z nájmu.
 - Počítač a telefon se synchronizují přes soukromý GitHub repozitář.
   Změny z obou zařízení se slučují po jednotlivých položkách, takže se
   navzájem nepřepíšou.
-- Výpočty daní, pojištění, hranic a termínů (včetně státních svátků)
-  hlídají automatické testy.
+- Výpočty daní, pojištění, termínů (včetně státních svátků), výnosů
+  a dluhů hlídají automatické testy.
+- Stránka se smí spojit jen s vyjmenovanými adresami (Content Security
+  Policy) a před každým zveřejněním se kontroluje únik soukromých údajů.
 - Světlý i tmavý režim, ovládání klávesnicí, popisky pro čtečky obrazovky.
 
 ## K ukázce
