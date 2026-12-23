@@ -5,8 +5,8 @@
    podle dnešního data, takže ukázka vypadá aktuálně, ať ji někdo
    otevře kdykoliv. Doklady se kreslí za běhu jako SVG.
    ============================================================ */
-import { spocitej, mesiceCinnosti } from './dane.js?v=mxzuarby';
-import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=mxzuarby';
+import { spocitej, mesiceCinnosti } from './dane.js?v=mxzvqisd';
+import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=mxzvqisd';
 
 const MESICE = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen',
   'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
@@ -398,6 +398,20 @@ export function createData(today) {
     }
     if (k % 6 === 5) pohyby.push({ id: id(), titul: 't-svet', type: 'dividend', date: addDays(datum, 3), czk: 60 + k * 9, qty: 0 });
   }
+  // Posledních sto dní po dnech, bez víkendů: rovně mezi měsíci plus drobné denní vlnky.
+  const denni = { at: new Date().toISOString(), rady: { SVET: [], ROZVOJ: [] } };
+  for (let n = 100; n >= 0; n--) {
+    const den = addDays(today, -n);
+    if ([0, 6].includes(new Date(den + 'T12:00:00Z').getUTCDay())) continue;
+    let k = MES;
+    while (addMonths(today, k - MES) > den) k--;
+    const a = addMonths(today, k - MES), b = addMonths(today, k + 1 - MES);
+    const cast = k === MES ? 0 : (Date.parse(den) - Date.parse(a)) / (Date.parse(b) - Date.parse(a));
+    for (const [s, zaklad, rust, f] of [['SVET', 2850, 0.008, 0], ['ROZVOJ', 720, 0.004, 1.7]]) {
+      const cena = cenaZa(zaklad, k, rust, f) * (1 - cast) + cenaZa(zaklad, k + 1, rust, f) * cast;
+      denni.rady[s].push([den, Math.round(cena * (n ? 1 + 0.006 * Math.sin(n * 1.9 + f) + 0.004 * Math.sin(n * 0.7) : 1) * 100) / 100]);
+    }
+  }
   const kusu = (t, do_) => pohyby.filter((p) => p.titul === t && p.type === 'buy' && p.date <= do_).reduce((s, p) => s + p.qty, 0);
   const historie = [];
   for (let k = 12; k >= 1; k--) {
@@ -410,7 +424,7 @@ export function createData(today) {
   }
   const invest = {
     settings: { narozeni: Y - 29, duchod: 55 },
-    tituly, pohyby, hist, historie, kurzy: {},
+    tituly, pohyby, hist, denni, historie, kurzy: {},
     ucty: [
       { id: 'u-bezny', nazev: 'Běžný účet', druh: 'bezny', zustatek: 16800, at: addDays(today, -4) },
       { id: 'u-sporici', nazev: 'Spořicí účet', druh: 'sporici', zustatek: 74500, at: addDays(today, -4) },
