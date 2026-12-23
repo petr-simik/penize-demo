@@ -30,7 +30,8 @@ amerického úřadu SEC a České národní banky.
 kam peníze odejdou, a z toho se spočítá, kolik na začátku měsíce poslat
 na běžný, spořicí a investiční účet. Platby se odškrtávají, inkasa se
 zaškrtnou sama v den splatnosti, jídlo a benzín se platí z „balíčku“
-po částech.
+po částech. Výpis z banky (Air Bank, Trading 212) se roztřídí podle obchodníka,
+před zápisem je vidět náhled a zápis jde vrátit. V ukázce jsou výpisy vymyšlené.
 
 **Všechna období.** Přehled všech měsíců a rozdělení výdajů podle účtů.
 

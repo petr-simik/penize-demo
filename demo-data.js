@@ -5,8 +5,8 @@
    podle dnešního data, takže ukázka vypadá aktuálně, ať ji někdo
    otevře kdykoliv. Doklady se kreslí za běhu jako SVG.
    ============================================================ */
-import { spocitej, mesiceCinnosti } from './dane.js?v=mxzvqisd';
-import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=mxzvqisd';
+import { spocitej, mesiceCinnosti } from './dane.js?v=my06lckr';
+import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=my06lckr';
 
 const MESICE = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen',
   'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
@@ -512,4 +512,40 @@ export async function doc(meta) {
   return new Blob([svg], { type: 'image/svg+xml' });
 }
 
-window.PENIZE_DEMO = { createData, doc };
+/* ---------- výpisy z banky na zkoušku ----------
+   Stejná podoba jako skutečné soubory, obchody i částky jsou smyšlené.
+   Několik plateb schválně odpovídá útratám, které už v rozpočtu jsou. */
+export function vypisy(today, data) {
+  const p = data.periods[data.periods.length - 1];
+  const kdy = (iso) => iso.split('-').reverse().join('/');
+  const den = (n) => { const d = addDays(p.from, n); return d <= today ? d : null; };
+  let ref = 700000000001;
+  const HLAVA = ['Datum provedení', 'Směr úhrady', 'Typ úhrady', 'Kategorie plateb', 'Měna účtu', 'Částka v měně účtu', 'Název protistrany', 'Číslo účtu protistrany', 'Variabilní symbol', 'Zpráva pro příjemce', 'Obchodní místo', 'Referenční číslo', 'Zaúčtováno'];
+  const radky = [];
+  const air = (d, typ, kc, kdo, { ucet = '', vs = '', zprava = '', ne = false } = {}) => d && radky.push([kdy(d), kc < 0 ? 'Odchozí' : 'Příchozí', typ, 'Nezařazeno', 'CZK', kc.toFixed(2).replace('.', ','), kdo, ucet, vs, zprava, /kartou/.test(typ) ? `${kdo}, Brno` : '', ref++, ne ? 'Ne' : 'Ano']);
+  const potraviny = p.blocks.flatMap((b) => b.items).find((it) => it.label === 'Potraviny');
+  for (const [i, s] of (potraviny.spends || []).slice(0, 3).entries()) air(s.date, 'Platba kartou', -(s.amount - [0.3, 0, 0.4][i % 3]), ['Potraviny U Lípy', 'Koloniál Dvořák', 'Potraviny U Lípy'][i % 3]);
+  air(den(0), 'Příchozí úhrada', 34200, 'Pekárny U Mostu, a.s.', { ucet: '1000000001/0100', zprava: 'výplata' });
+  air(den(1), 'Trvalý příkaz', -3000, 'Spoření', { ucet: '1000000002/3030', zprava: 'rezerva' });
+  air(den(1), 'Odchozí úhrada', -2000, 'Trading 212', { ucet: '1000000003/2700', vs: '555' });
+  air(den(2), 'Platba kartou', -389, 'Knihkupectví Sova');
+  air(den(3), 'Platba kartou', -1249, 'Zverimex Tlapka');
+  air(den(3), 'Drobné spoření', -11, 'Spoření', { ucet: '1000000002/3030' });
+  const faktura = data.business.income.find((e) => !e.date);
+  if (faktura) air(today, 'Příchozí úhrada', faktura.amount, 'Studio Pohyb', { ucet: '1000000004/0800', vs: faktura.invoiceNo });
+  air(den(4), 'Příchozí úhrada', 3500, 'Nováková Jana', { ucet: '1000000005/0300', zprava: 'focení v parku' });
+  air(today, 'Platba kartou', -72, 'Pekařství Rohlíček', { ne: true });
+
+  const T = ['Action', 'Time (UTC)', 'Notes', 'ID', 'Total', 'Currency (Total)', 'Merchant name', 'Merchant category'];
+  const t212 = [];
+  let k = 1;
+  const karta = (n, akce, kc, kdo = '', kat = '') => { const d = den(n); if (d) t212.push([akce, `${d} 10:${pad(10 + k)}:00+00:00`, '', `00000000-0000-4000-8000-${String(k++).padStart(12, '0')}`, kc.toFixed(2), 'CZK', kdo, kat]); };
+  karta(1, 'Deposit', 2000);
+  karta(2, 'Card debit', -118, 'Kavárna Na Rohu', 'RESTAURANTS'); karta(2, 'Spending cashback', 0.59);
+  karta(3, 'Card debit', -742.9, 'Orlen', 'AUTOMOBILE'); karta(3, 'Spending cashback', 3.71);
+  karta(4, 'Card debit', -96, 'Kavárna Na Rohu', 'RESTAURANTS'); karta(4, 'Interest on cash', 0.42);
+  const csv = (hlava, l, o) => [hlava, ...l].map((r) => r.map((x) => (new RegExp(`[${o}"]`).test(x) ? `"${String(x).replace(/"/g, '""')}"` : x)).join(o)).join('\n') + '\n';
+  return [csv(HLAVA, radky, ';'), ...(t212.length ? [csv(T, t212, ',')] : [])];
+}
+
+window.PENIZE_DEMO = { createData, doc, vypisy };
