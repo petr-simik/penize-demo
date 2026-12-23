@@ -9,10 +9,10 @@
    Řádky v měsíci mají pevná id odvozená od záznamu (bi-, br-, bm-, b-),
    takže je dvě zařízení nezaloží dvakrát.
    ============================================================ */
-import * as dane from './dane.js?v=my06lckr';
-import { veta, vlna, tecky, sloupce, posuvnik } from './ui.js?v=my06lckr';
-import { createDocs, zip, isImage } from './doklady.js?v=my06lckr';
-import * as fa from './faktury.js?v=my06lckr';
+import * as dane from './dane.js?v=my06xyau';
+import { veta, vlna, tecky, sloupce, posuvnik } from './ui.js?v=my06xyau';
+import { createDocs, zip, isImage } from './doklady.js?v=my06xyau';
+import * as fa from './faktury.js?v=my06xyau';
 
 export const KAT_PRIJMY = [
   ['foceni', 'Focení', 'c-camera'],

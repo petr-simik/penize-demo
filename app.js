@@ -1,14 +1,14 @@
 /* ============================================================
    Přehled příjmů a výdajů - logika aplikace
    ============================================================ */
-import { createBusiness } from './podnikani.js?v=my06lckr';
-import { createInvest } from './investice.js?v=my06lckr';
-import { createPrehled } from './prehled.js?v=my06lckr';
-import { createPohyby } from './pohyby.js?v=my06lckr';
-import { kUtraceni, balicky, prubeh, ctiUtratu, najdiBalicek, klicPopisu, presun } from './mesic.js?v=my06lckr';
-import { ozivStranku, odejdi } from './animace.js?v=my06lckr';
-import { h, icoBox, tecky, veta, prstenec, sloupce, posuvnik, panel, bar as ukazatel, btn as tlacitko, openForm, timeChart } from './ui.js?v=my06lckr';
-import { klicZHesla, zasifruj, rozsifruj, jeObalka, ulozKlic, nactiKlic, zapomenKlic, SifraError, MIN_HESLO } from './sifra.js?v=my06lckr';
+import { createBusiness } from './podnikani.js?v=my06xyau';
+import { createInvest } from './investice.js?v=my06xyau';
+import { createPrehled } from './prehled.js?v=my06xyau';
+import { createPohyby } from './pohyby.js?v=my06xyau';
+import { kUtraceni, balicky, prubeh, ctiUtratu, najdiBalicek, klicPopisu, presun } from './mesic.js?v=my06xyau';
+import { ozivStranku, odejdi } from './animace.js?v=my06xyau';
+import { h, icoBox, tecky, veta, prstenec, sloupce, posuvnik, panel, bar as ukazatel, btn as tlacitko, openForm, timeChart } from './ui.js?v=my06xyau';
+import { klicZHesla, zasifruj, rozsifruj, jeObalka, ulozKlic, nactiKlic, zapomenKlic, SifraError, MIN_HESLO } from './sifra.js?v=my06xyau';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
