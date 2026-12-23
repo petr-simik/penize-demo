@@ -5,8 +5,8 @@
    podle dnešního data, takže ukázka vypadá aktuálně, ať ji někdo
    otevře kdykoliv. Doklady se kreslí za běhu jako SVG.
    ============================================================ */
-import { spocitej, mesiceCinnosti } from './dane.js?v=my06xyau';
-import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=my06xyau';
+import { spocitej, mesiceCinnosti } from './dane.js?v=my0l5a90';
+import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=my0l5a90';
 
 const MESICE = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen',
   'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
@@ -430,7 +430,8 @@ export function createData(today) {
       { id: 'u-sporici', nazev: 'Spořicí účet', druh: 'sporici', zustatek: 74500, at: addDays(today, -4) },
       { id: 'u-invest', nazev: 'Investice, volné peníze', druh: 'bezny', zustatek: 640, at: addDays(today, -4) },
     ],
-    dluhy: [{ id: 'd-fotak', nazev: 'Splátka foťáku', zbyva: 24000, at: addDays(today, -4), splatka: 1900, sazba: 6.9 }],
+    dluhy: [{ id: 'd-fotak', nazev: 'Splátka foťáku', zbyva: 24000, at: addDays(today, -4), splatka: 1900, sazba: 6.9, vec: 'v-fotak' }],
+    veci: [{ id: 'v-fotak', nazev: 'Foťák', cena: 41000, cenaAt: addDays(today, -4), pokles: 15 }],
     cile: [
       { id: 'c-rezerva', typ: 'rezerva', nazev: 'Železná rezerva', mesicu: 3, ucet: 'u-sporici', mam: null },
       { id: 'c-atelier', typ: 'castka', nazev: 'Vybavení ateliéru', cil: 60000, ucet: 'u-sporici', mam: null },
