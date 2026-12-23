@@ -5,8 +5,8 @@
    podle dnešního data, takže ukázka vypadá aktuálně, ať ji někdo
    otevře kdykoliv. Doklady se kreslí za běhu jako SVG.
    ============================================================ */
-import { spocitej, mesiceCinnosti } from './dane.js?v=mxz6x96o';
-import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=mxz6x96o';
+import { spocitej, mesiceCinnosti } from './dane.js?v=mxzuarby';
+import { slozVytah, vyhodnot, zmeny, rozpetiRoku, krivkaRoku } from './trh-vypocty.js?v=mxzuarby';
 
 const MESICE = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen',
   'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];

@@ -19,8 +19,8 @@
      ví, proč na faktuře není DPH.
    ============================================================ */
 
-import { LOGO_PATHS } from './logo.js?v=mxz6x96o';
-import { qrSvg } from './qr.js?v=mxz6x96o';
+import { LOGO_PATHS } from './logo.js?v=mxzuarby';
+import { qrSvg } from './qr.js?v=mxzuarby';
 
 // Údaje dodavatele bydlí jen v datech (Nastavení podnikání), nikdy v kódu:
 // kód aplikace leží na veřejném GitHubu.
