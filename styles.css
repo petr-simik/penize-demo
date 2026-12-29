@@ -1762,6 +1762,11 @@ dialog.sheet form { display: contents; }
 .sync-form .btn { align-self: flex-start; }
 .sync-connected { display: flex; flex-direction: column; gap: var(--s2); }
 .sync-connected p { display: flex; align-items: center; gap: var(--s2); }
+.widget-box { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--hairline); }
+.widget-box[hidden] { display: none; }
+.widget-box h4 { font-size: inherit; font-weight: 600; }
+#widgetHlaska { font-weight: 600; }
+#widgetHlaska:empty { display: none; }
 .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
 .sheet-foot-stack { flex-direction: column-reverse; align-items: stretch; }
 
@@ -1795,6 +1800,7 @@ dialog.sheet form { display: contents; }
 .auto-head span { font-size: var(--t-sm); color: var(--ink-2); }
 .auto-day { display: grid; grid-template-columns: auto 72px auto; align-items: center; gap: var(--s2); }
 .auto-day .sf-input { text-align: center; font-weight: 600; font-size: var(--t-md); }
+.auto-day.auto-do { grid-template-columns: auto minmax(0, 1fr); }
 .auto-suffix { font-size: var(--t-sm); color: var(--ink-2); }
 .auto-next { font-size: var(--t-sm); color: var(--ink); min-height: 2.8em; }
 .auto-foot { display: flex; justify-content: flex-end; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--hairline); }
